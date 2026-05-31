@@ -2,6 +2,7 @@ import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { LITVM_TESTNET } from "@/lib/config";
 import { LITCOUNT_POOL_ABI } from "@/lib/abi";
+import { POOL_EXTRA_ABI } from "@/lib/abi";
 
 const POOL_ADDRESS = "0x7903e5B54913Fd67dA541F478b17c8B342C82b83" as `0x${string}`;
 const RPC_URL      = "https://liteforge.rpc.caldera.xyz/http";
@@ -29,7 +30,6 @@ export async function GET(request: Request) {
       transport: http(RPC_URL),
     });
 
-    // Read pool status
     const status = await publicClient.readContract({
       address: POOL_ADDRESS,
       abi: LITCOUNT_POOL_ABI,
@@ -42,7 +42,6 @@ export async function GET(request: Request) {
 
     console.log(`timeLeft=${timeLeft} inDraw=${inDraw} count=${count}`);
 
-    // Pool expired → trigger draw
     if (timeLeft === 0 && !inDraw) {
       const hash = await walletClient.writeContract({
         address: POOL_ADDRESS,
@@ -54,7 +53,6 @@ export async function GET(request: Request) {
       return Response.json({ action: "triggerDrawPhase", participants: count, hash });
     }
 
-    // In draw phase
     if (inDraw) {
       const drawLeft = await publicClient.readContract({
         address: POOL_ADDRESS,
@@ -74,8 +72,8 @@ export async function GET(request: Request) {
       } else {
         const hash = await walletClient.writeContract({
           address: POOL_ADDRESS,
-          abi: LITCOUNT_POOL_ABI,
-          functionName: "forceReset" as any,
+          abi: [...LITCOUNT_POOL_ABI, ...POOL_EXTRA_ABI] as any,
+          functionName: "forceReset",
           chain: CHAIN,
           account,
         });
