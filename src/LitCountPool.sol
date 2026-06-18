@@ -247,6 +247,31 @@ contract LitCountPool is ReentrancyGuard, Ownable, Pausable {
         );
     }
 
+    function getPoolStatus() external view returns (
+        uint256 poolId,
+        uint256 participantCount,
+        uint256 totalStaked,
+        uint256 timeLeft,
+        bool    inDrawPhase,
+        uint256 jackpotEstimate,
+        uint256 stakerRewardEstimate
+    ) {
+        Round storage r = rounds[currentRound];
+        uint256 elapsed   = block.timestamp - r.startTime;
+        uint256 remaining = elapsed >= POOL_DURATION ? 0 : POOL_DURATION - elapsed;
+        uint256 jackpot   = (r.totalPool * WINNER_PCT) / 100;
+        uint256 perStaker = r.userCount == 0 ? 0 : ((r.totalPool * STAKER_PCT) / 100) / r.userCount;
+        return (
+            currentRound,
+            r.userCount,
+            r.totalPool,
+            remaining,
+            isDrawPhase,
+            jackpot,
+            perStaker
+        );
+    }
+
     function getParticipants(uint256 roundId) external view returns (address[] memory) {
         return roundParticipants[roundId];
     }
@@ -329,5 +354,16 @@ contract LitCountPool is ReentrancyGuard, Ownable, Pausable {
         info.isActive      = false;
         info.rewardClaimed = true;
         zkLTC.safeTransfer(msg.sender, STAKE_AMOUNT);
+    }
+
+    /// @notice Force-reset a stuck round (admin only, used by cron fallback when min-user skip path misbehaves)
+    /// @dev    Returns the contract to "Open Pool" state without distributing rewards.
+    ///         No funds are moved; participant stakes are preserved in the round.
+    function forceReset() external onlyOwner {
+        Round storage round = rounds[currentRound];
+        require(!round.settled,                "Pool: Already settled");
+        isDrawPhase  = false;
+        drawExecuted = false;
+        round.startTime = block.timestamp;
     }
 }
