@@ -2,7 +2,7 @@
 
 > **Just stake it dan get reward.**
 
-Pool staking DeFi protocol on LitVM Testnet. Stake `0.1 $zkLTC`, win the jackpot or earn base rewards every 21 hours.
+Pool staking DeFi protocol on LitVM Testnet. Stake `1 $zkLTC`, win the jackpot or earn base rewards every 21 hours.
 
 **Mechanism: Save & Win**
 - 🥇 **70%** → Lucky jackpot winner (random draw)
