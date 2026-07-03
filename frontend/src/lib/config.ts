@@ -19,7 +19,7 @@ export const LITVM_TESTNET = {
 } as const;
 
 export const POOL_CONFIG = {
-  STAKE_AMOUNT:   BigInt("100000000000000000"),
+  STAKE_AMOUNT:   BigInt("1000000000000000000"),  // 1 zkLTC (was 0.1 — adjusted to match 10zkLTC faucet)
   POOL_DURATION:  21 * 60 * 60,
   DRAW_WINDOW:    21 * 60,
   MIN_USERS:      21,

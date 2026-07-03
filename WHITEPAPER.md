@@ -47,7 +47,7 @@ This ensures no participant walks away empty-handed, while the jackpot element c
 
 | Parameter | Value |
 |---|---|
-| Stake Amount | 0.1 $zkLTC per user |
+| Stake Amount | 1 $zkLTC per user |
 | Pool Duration | 21 hours |
 | Draw Window | 21 minutes |
 | Minimum Users | 21 participants |
@@ -60,27 +60,27 @@ This ensures no participant walks away empty-handed, while the jackpot element c
 Given `N` participants:
 
 ```
-Total Pool     = N × 0.1 zkLTC
+Total Pool     = N × 1 zkLTC
 
 Jackpot        = Total Pool × 70%
-               = N × 0.07 zkLTC  →  1 lucky winner
+               = N × 0.7 zkLTC  →  1 lucky winner
 
-Staker Reward  = (Total Pool × 20%) ÷ N  
-               = 0.02 zkLTC per staker  →  everyone receives this
+Staker Reward  = (Total Pool × 20%) ÷ N
+               = 0.2 zkLTC per staker  →  everyone receives this
 
 Protocol Fee   = Total Pool × 10%
-               = N × 0.01 zkLTC  →  treasury
+               = N × 0.1 zkLTC  →  treasury
 ```
 
 **Example with 500 participants:**
 
 | Recipient | Formula | Amount |
 |---|---|---|
-| Jackpot winner | 500 × 0.1 × 70% | **35 zkLTC** |
-| Each staker | (500 × 0.1 × 20%) ÷ 500 | **0.02 zkLTC** |
-| Protocol | 500 × 0.1 × 10% | 5 zkLTC |
+| Jackpot winner | 500 × 1 × 70% | **350 zkLTC** |
+| Each staker | (500 × 1 × 20%) ÷ 500 | **0.2 zkLTC** |
+| Protocol | 500 × 1 × 10% | 50 zkLTC |
 
-Every staker receives `0.02 zkLTC` guaranteed. The lucky winner receives an additional `35 zkLTC` jackpot on top of their staker reward.
+Every staker receives `0.2 zkLTC` guaranteed. The lucky winner receives an additional `350 zkLTC` jackpot on top of their staker reward.
 
 ### 2.3 Pool Lifecycle
 
@@ -117,7 +117,7 @@ The minimum of 21 participants protects the jackpot mechanism's viability. If fe
 - The 21-hour timer restarts
 - New participants can join the ongoing pool
 
-This rule ensures the jackpot is meaningful (minimum `21 × 0.1 × 70% = 1.47 zkLTC`) and prevents manipulation by very small participant groups.
+This rule ensures the jackpot is meaningful (minimum `21 × 1 × 70% = 14.7 zkLTC`) and prevents manipulation by very small participant groups.
 
 ---
 

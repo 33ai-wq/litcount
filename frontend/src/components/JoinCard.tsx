@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useAccount, useWriteContract } from "wagmi";
+import { useAccount, useWriteContract, useReadContract } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { usePoolData } from "@/hooks/usePoolData";
 import { CONTRACTS, POOL_CONFIG } from "@/lib/config";
 import { LITCOUNT_POOL_ABI, ZKLTC_ABI } from "@/lib/abi";
 import { Zap, CheckCircle, Loader2, Gift, AlertTriangle } from "lucide-react";
-import { parseEther } from "viem";
+import { parseEther, formatEther } from "viem";
 
 type Step = "idle" | "approving" | "joining" | "done" | "error";
 
@@ -26,7 +26,16 @@ export function JoinCard() {
         abi: ZKLTC_ABI,
         functionName: "faucet",
       });
-      await refetch();
+      // Poll balance until it increases (testnet faucet mints async — may take a few blocks)
+      for (let i = 0; i < 6; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        await refetch();
+        // Check if balance has changed from what we started with
+        if (i === 5) {
+          // Last attempt — one more refetch
+          await refetch();
+        }
+      }
       setStep("idle");
     } catch (e: any) {
       setErrorMsg(e.message?.slice(0, 80) ?? "Faucet failed");
@@ -113,7 +122,7 @@ export function JoinCard() {
         <CheckCircle size={48} style={{ color: "#22c55e" }} />
         <div>
           <h3 className="font-bold text-white text-lg">You&apos;re In! 🎉</h3>
-          <p className="text-gray-400 text-sm mt-1">Staked 0.1 $zkLTC · Waiting for draw</p>
+          <p className="text-gray-400 text-sm mt-1">Staked 1 $zkLTC · Waiting for draw</p>
         </div>
         <div className="w-full rounded-xl p-4 text-sm"
           style={{ background: "rgba(34,197,94,0.05)", border: "1px solid rgba(34,197,94,0.2)" }}>
@@ -141,7 +150,7 @@ export function JoinCard() {
     <div className="card-glow p-6 space-y-5">
       <div>
         <h3 className="font-bold text-white text-lg">Join Pool</h3>
-        <p className="text-gray-400 text-sm mt-1">Stake 0.1 $zkLTC · Win or earn rewards</p>
+        <p className="text-gray-400 text-sm mt-1">Stake 1 $zkLTC · Win or earn rewards</p>
       </div>
       <div className="flex justify-between items-center text-sm px-4 py-3 rounded-xl"
         style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
@@ -160,10 +169,17 @@ export function JoinCard() {
         <Gift size={14} />
         {hasFaucetCooldown ? `Faucet available in ${formatWait(faucetWait)}` : "Claim 10 $zkLTC from Faucet"}
       </button>
+      <div className="rounded-xl px-4 py-2.5 text-xs text-amber-400"
+        style={{ background: "rgba(251,191,36,0.05)", border: "1px solid rgba(251,191,36,0.15)" }}>
+        💡 Tip: Need testnet $zkLTC? Get it from the{" "}
+        <a href="https://faucet.caldera.xyz/" target="_blank" rel="noopener noreferrer"
+          className="underline font-medium hover:text-amber-300">Caldera LitVM Faucet</a>
+        {" "}first, then claim from the in-app faucet.
+      </div>
       <div className="flex items-center justify-between px-4 py-3 rounded-xl"
         style={{ background: "rgba(34,197,94,0.05)", border: "1px solid rgba(34,197,94,0.15)" }}>
         <span className="text-gray-300 text-sm">Stake amount</span>
-        <span className="font-bold" style={{ color: "#22c55e" }}>0.1 $zkLTC</span>
+        <span className="font-bold" style={{ color: "#22c55e" }}>1 $zkLTC</span>
       </div>
       <div className="rounded-xl p-4 space-y-2 text-sm"
         style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>

@@ -15,6 +15,6 @@ jobs:
           curl -s -X GET \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             https://litcount.vercel.app/api/cron
-        
+
       - name: Log result
         run: echo "Pool trigger executed at $(date)"
