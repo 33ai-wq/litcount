@@ -1,18 +1,23 @@
+// ABI for LitCount contracts
+// Contract: 0x7903e5B54913Fd67dA541F478b17c8B342C82b83 (LitCountPool)
+// Token:    0xfbf1bD97e8511445Cc4FA180A5C3724d94642F8C (zkLTC)
+// Network:  LitVM LitForge Testnet (chainId: 4441)
+
 export const LITCOUNT_POOL_ABI = [
-  // Read functions
+  // ── Read functions ───────────────────────────────────────────────
   {
     name: "getPoolStatus",
     type: "function",
     stateMutability: "view",
     inputs: [],
     outputs: [
-      { name: "poolId",                type: "uint256" },
-      { name: "participantCount",      type: "uint256" },
-      { name: "totalStaked",           type: "uint256" },
-      { name: "timeLeft",              type: "uint256" },
-      { name: "inDrawPhase",           type: "bool"    },
-      { name: "jackpotEstimate",       type: "uint256" },
-      { name: "stakerRewardEstimate",  type: "uint256" },
+      { name: "poolId",              type: "uint256" },
+      { name: "participantCount",    type: "uint256" },
+      { name: "totalStaked",         type: "uint256" },
+      { name: "timeLeft",            type: "uint256" },
+      { name: "inDrawPhase",         type: "bool"    },
+      { name: "jackpotEstimate",     type: "uint256" },
+      { name: "stakerRewardEstimate",type: "uint256" },
     ],
   },
   {
@@ -59,6 +64,13 @@ export const LITCOUNT_POOL_ABI = [
     outputs: [{ name: "", type: "bool" }],
   },
   {
+    name: "drawExecuted",
+    type: "function",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "bool" }],
+  },
+  {
     name: "lastWinner",
     type: "function",
     stateMutability: "view",
@@ -80,21 +92,27 @@ export const LITCOUNT_POOL_ABI = [
     outputs: [{ name: "", type: "uint256" }],
   },
   {
-    name: "getCurrentRoundInfo",
+    name: "poolStartTime",
     type: "function",
     stateMutability: "view",
     inputs: [],
-    outputs: [
-      { name: "id", type: "uint256" },
-      { name: "startTime", type: "uint256" },
-      { name: "userCount", type: "uint256" },
-      { name: "totalPool", type: "uint256" },
-      { name: "inDrawPhase", type: "bool" },
-      { name: "timeUntilDraw", type: "uint256" },
-      { name: "canTriggerDraw", type: "bool" }
-    ],
+    outputs: [{ name: "", type: "uint256" }],
   },
-  // Write functions
+  {
+    name: "currentPoolId",
+    type: "function",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    name: "getParticipants",
+    type: "function",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "address[]" }],
+  },
+  // ── Write functions ──────────────────────────────────────────────
   {
     name: "joinPool",
     type: "function",
@@ -123,7 +141,7 @@ export const LITCOUNT_POOL_ABI = [
     inputs: [],
     outputs: [],
   },
-  // Events
+  // ── Events ───────────────────────────────────────────────────────
   {
     name: "Joined",
     type: "event",
@@ -134,16 +152,45 @@ export const LITCOUNT_POOL_ABI = [
     ],
   },
   {
+    name: "DrawPhaseStarted",
+    type: "event",
+    inputs: [
+      { name: "poolId",         type: "uint256", indexed: false },
+      { name: "participants",   type: "uint256", indexed: false },
+      { name: "timestamp",       type: "uint256", indexed: false },
+    ],
+  },
+  {
     name: "DrawExecuted",
     type: "event",
     inputs: [
-      { name: "poolId",               type: "uint256", indexed: false },
-      { name: "winner",               type: "address", indexed: false },
-      { name: "jackpot",              type: "uint256", indexed: false },
-      { name: "stakerRewardPerUser",  type: "uint256", indexed: false },
+      { name: "poolId",              type: "uint256", indexed: false },
+      { name: "winner",              type: "address", indexed: false },
+      { name: "jackpot",             type: "uint256", indexed: false },
+      { name: "stakerRewardPerUser", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    name: "DrawSkipped",
+    type: "event",
+    inputs: [
+      { name: "poolId",    type: "uint256", indexed: false },
+      { name: "participants", type: "uint256", indexed: false },
+      { name: "reason",    type: "string",  indexed: false },
+    ],
+  },
+  {
+    name: "PoolReset",
+    type: "event",
+    inputs: [
+      { name: "newPoolId", type: "uint256", indexed: false },
+      { name: "timestamp", type: "uint256", indexed: false },
     ],
   },
 ] as const;
+
+// NOTE: Removed getCurrentRoundInfo from ABI — it does NOT exist in the contract.
+// The contract only has: getPoolStatus, triggerDrawPhase, executeDraw, forceReset
 
 export const ZKLTC_ABI = [
   {
@@ -174,6 +221,16 @@ export const ZKLTC_ABI = [
     outputs: [{ name: "", type: "uint256" }],
   },
   {
+    name: "transfer",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to",     type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+  },
+  {
     name: "faucet",
     type: "function",
     stateMutability: "nonpayable",
@@ -187,15 +244,18 @@ export const ZKLTC_ABI = [
     inputs: [{ name: "user", type: "address" }],
     outputs: [{ name: "", type: "uint256" }],
   },
-] as const;
-
-// Append to LITCOUNT_POOL_ABI — add forceReset
-export const POOL_EXTRA_ABI = [
   {
-    name: "forceReset",
+    name: "totalSupply",
     type: "function",
-    stateMutability: "nonpayable",
+    stateMutability: "view",
     inputs: [],
-    outputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    name: "decimals",
+    type: "function",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "uint8" }],
   },
 ] as const;

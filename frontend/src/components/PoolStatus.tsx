@@ -2,25 +2,94 @@
 
 import { usePoolData } from "@/hooks/usePoolData";
 import { useCountdown } from "@/hooks/useCountdown";
-import { Users, Clock, Trophy, TrendingUp, AlertCircle } from "lucide-react";
+import { Users, Clock, Trophy, TrendingUp, AlertCircle, Zap } from "lucide-react";
 import { POOL_CONFIG } from "@/lib/config";
+import { useAccount, useWriteContract } from "wagmi";
+import { LITCOUNT_POOL_ABI } from "@/lib/abi";
+import { CONTRACTS } from "@/lib/config";
+import { useState } from "react";
 
 export function PoolStatus() {
   const {
     poolId, participantCount, totalStaked, timeLeft,
     inDrawPhase, jackpotEst, stakerEst, progress,
-    drawTimeLeft,
+    drawTimeLeft, isLoading,
   } = usePoolData();
 
   const timer = useCountdown(inDrawPhase ? drawTimeLeft : timeLeft);
+  const [triggering, setTriggering] = useState(false);
+  const [triggered, setTriggered] = useState(false);
+  const { writeContract } = useWriteContract();
+
+  const canTrigger = !isLoading && timeLeft === 0 && participantCount >= POOL_CONFIG.MIN_USERS && !inDrawPhase;
+  const canExecute = !isLoading && inDrawPhase && drawTimeLeft > 0 && participantCount >= POOL_CONFIG.MIN_USERS;
+  const canReset   = !isLoading && inDrawPhase && drawTimeLeft === 0 && participantCount > 0;
+
+  const handleTriggerDraw = async () => {
+    setTriggering(true);
+    try {
+      writeContract({
+        address:    CONTRACTS.LitCountPool,
+        abi:        LITCOUNT_POOL_ABI,
+        functionName: "triggerDrawPhase",
+      });
+      setTriggered(true);
+    } catch (e) {
+      console.error("triggerDrawPhase failed:", e);
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  const handleExecuteDraw = async () => {
+    setTriggering(true);
+    try {
+      writeContract({
+        address:    CONTRACTS.LitCountPool,
+        abi:        LITCOUNT_POOL_ABI,
+        functionName: "executeDraw",
+      });
+      setTriggered(true);
+    } catch (e) {
+      console.error("executeDraw failed:", e);
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  const handleForceReset = async () => {
+    setTriggering(true);
+    try {
+      writeContract({
+        address:    CONTRACTS.LitCountPool,
+        abi:        LITCOUNT_POOL_ABI,
+        functionName: "forceReset",
+      });
+      setTriggered(true);
+    } catch (e) {
+      console.error("forceReset failed:", e);
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  // Pool expired but not enough users
+  const poolExpiredNoDraw =
+    !isLoading && timeLeft === 0 && participantCount < POOL_CONFIG.MIN_USERS && !inDrawPhase;
 
   return (
     <div className="card-active p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full pulse-green" style={{ background: "#22c55e" }} />
-          <span className="text-sm font-medium" style={{ color: "#22c55e" }}>
+          <div
+            className="w-2 h-2 rounded-full"
+            style={{
+              background: inDrawPhase ? "#f59e0b" : "#22c55e",
+              boxShadow: inDrawPhase ? "0 0 8px #f59e0b" : "0 0 8px #22c55e",
+            }}
+          />
+          <span className="text-sm font-medium" style={{ color: inDrawPhase ? "#f59e0b" : "#22c55e" }}>
             {inDrawPhase ? "🎲 Draw Phase" : "⚡ Pool Active"} — Round #{poolId}
           </span>
         </div>
@@ -36,11 +105,105 @@ export function PoolStatus() {
           {timer.formatted}
         </div>
         {inDrawPhase && (
-          <p className="text-xs mt-2" style={{ color: "#22c55e" }}>
+          <p className="text-xs mt-2" style={{ color: "#f59e0b" }}>
             🎰 Winner being selected...
           </p>
         )}
       </div>
+
+      {/* Auto-draw action panel */}
+      {(canTrigger || canExecute || canReset || poolExpiredNoDraw) && (
+        <div className="rounded-xl p-4 space-y-2" style={{
+          background: "rgba(34,197,94,0.05)",
+          border: "1px solid rgba(34,197,94,0.2)"
+        }}>
+          {canTrigger && (
+            <>
+              <div className="flex items-center gap-2 text-sm" style={{ color: "#22c55e" }}>
+                <Zap size={16} />
+                <span className="font-medium">Pool Ready for Draw!</span>
+              </div>
+              <p className="text-xs text-gray-400">
+                {participantCount} participants — draw can now be triggered.
+                Auto-draw will activate shortly, or trigger manually:
+              </p>
+              <button
+                onClick={handleTriggerDraw}
+                disabled={triggering || triggered}
+                className="w-full py-2.5 rounded-lg font-bold text-sm transition-all"
+                style={{
+                  background: triggered ? "rgba(34,197,94,0.3)" : "linear-gradient(135deg, #22c55e, #16a34a)",
+                  color: "#000",
+                  opacity: triggering ? 0.6 : 1,
+                  cursor: triggering || triggered ? "default" : "pointer",
+                }}
+              >
+                {triggering ? "⏳ Triggering..." : triggered ? "✅ Draw Triggered!" : "🎲 Trigger Draw Phase"}
+              </button>
+            </>
+          )}
+
+          {canExecute && (
+            <>
+              <div className="flex items-center gap-2 text-sm" style={{ color: "#f59e0b" }}>
+                <Zap size={16} />
+                <span className="font-medium">Draw Window Open!</span>
+              </div>
+              <p className="text-xs text-gray-400">
+                Executing draw with {participantCount} participants — winner will be selected on-chain.
+              </p>
+              <button
+                onClick={handleExecuteDraw}
+                disabled={triggering || triggered}
+                className="w-full py-2.5 rounded-lg font-bold text-sm"
+                style={{
+                  background: triggered ? "rgba(245,158,11,0.3)" : "linear-gradient(135deg, #f59e0b, #d97706)",
+                  color: "#000",
+                  opacity: triggering ? 0.6 : 1,
+                }}
+              >
+                {triggering ? "⏳ Executing..." : triggered ? "✅ Draw Executed!" : "🏆 Execute Draw Now"}
+              </button>
+            </>
+          )}
+
+          {canReset && (
+            <>
+              <div className="flex items-center gap-2 text-sm" style={{ color: "#ef4444" }}>
+                <AlertCircle size={16} />
+                <span className="font-medium">Draw Window Expired!</span>
+              </div>
+              <p className="text-xs text-gray-400">
+                Draw not executed in time — force reset needed.
+              </p>
+              <button
+                onClick={handleForceReset}
+                disabled={triggering || triggered}
+                className="w-full py-2.5 rounded-lg font-bold text-sm"
+                style={{
+                  background: "linear-gradient(135deg, #ef4444, #dc2626)",
+                  color: "#fff",
+                }}
+              >
+                {triggering ? "⏳ Resetting..." : "🔄 Force Reset Pool"}
+              </button>
+            </>
+          )}
+
+          {poolExpiredNoDraw && (
+            <>
+              <div className="flex items-center gap-2 text-sm text-amber-400">
+                <AlertCircle size={16} />
+                <span className="font-medium">Pool Timer Expired</span>
+              </div>
+              <p className="text-xs text-gray-400">
+                Need {POOL_CONFIG.MIN_USERS - participantCount} more users to reach minimum draw threshold.
+                Timer will auto-reset — pool stays open.
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Progress bar */}
       <div>
